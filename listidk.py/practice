@@ -1,0 +1,24 @@
+class cat:
+    def __init__(self,name, age, color, weight , favourite_food, hungry):
+        self.name = name
+        self.age = age
+        self.color = color
+        self.weight = weight
+        self.favourite_food = favourite_food
+        self.hungry = hungry
+
+def eat(self):
+    if self.hungry:
+        print("Cat is hungry ")
+        self.hungry = False
+    else:
+        print("Cat is not hungry ")
+
+cat = cat("kitty", 2, "white",  4, "fish", True)
+
+print("Name is", cat.name)
+print("Age is", cat.age)
+print("Color is", cat.color)
+print("Weight is", cat.weight)
+print("Favourite food is", cat.favourite_food)
+print("cat is", cat.hungry)       

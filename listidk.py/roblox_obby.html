@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Mega Roblox Obby 3D - Mobile & PC Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #4FA3E3;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Top Left HUD */
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.5;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+
+        #hud span.gold {
+            color: #FFD700;
+        }
+
+        #hud span.red {
+            color: #FF5555;
+        }
+
+        #hud span.cyan {
+            color: #00FFFF;
+        }
+
+        /* Active Powerups Bar */
+        #powerHud {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+
+        .power-badge {
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            border-left: 4px solid #00FFFF;
+        }
+
+        /* Desktop Controls Hint */
+        #controlsHint {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Mobile Touch Controls */
+        #joystickZone {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        #joystickKnob {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.75);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            transform: translate(0px, 0px);
+        }
+
+        #mobileButtons {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-end;
+            z-index: 5;
+        }
+
+        .touch-btn {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            color: #fff;
+            font-weight: bold;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+        }
+
+        #jumpBtn {
+            background: rgba(0, 176, 111, 0.8);
+            width: 82px;
+            height: 82px;
+            font-size: 17px;
+        }
+
+        #jumpBtn:active {
+            background: rgba(0, 140, 88, 0.95);
+            transform: scale(0.94);
+        }
+
+        #dashBtn {
+            background: rgba(30, 144, 255, 0.8);
+        }
+
+        #dashBtn:active {
+            background: rgba(20, 110, 210, 0.95);
+            transform: scale(0.94);
+        }
+
+        /* Start / Win Overlay */
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 20;
+        }
+
+        #overlay h1 {
+            font-size: clamp(32px, 6vw, 52px);
+            color: #FFD700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 10px #000;
+        }
+
+        #overlay p {
+            font-size: clamp(16px, 2.5vw, 20px);
+            max-width: 560px;
+            margin-bottom: 22px;
+            line-height: 1.5;
+        }
+
+        #startBtn {
+            padding: 16px 44px;
+            font-size: 22px;
+            font-weight: bold;
+            background: #00b06f;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        #startBtn:hover {
+            background: #009960;
+        }
+
+        @media (max-width: 820px) {
+            #controlsHint {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="hud">
+        <div>Stage: <span id="stageName" class="cyan">1 / 8 - Spawn</span></div>
+        <div>Coins: <span id="coins" class="gold">0 / 12</span></div>
+        <div>Falls: <span id="falls" class="red">0</span> &nbsp;|&nbsp; <span id="timer">0.0s</span></div>
+    </div>
+
+    <div id="powerHud"></div>
+
+    <div id="controlsHint">
+        <b>WASD / Arrows:</b> Move &nbsp;|&nbsp; <b>Space:</b> Jump &nbsp;|&nbsp; <b>Shift:</b> Dash &nbsp;|&nbsp;
+        <b>Drag Mouse or Q/E:</b> Camera &nbsp;|&nbsp; <b>R:</b> Restart
+    </div>
+
+    <!-- Touch Controls for Mobile / Tablet -->
+    <div id="joystickZone">
+        <div id="joystickKnob"></div>
+    </div>
+    <div id="mobileButtons">
+        <div id="dashBtn" class="touch-btn">DASH</div>
+        <div id="jumpBtn" class="touch-btn">JUMP</div>
+    </div>
+
+    <div id="overlay">
+        <h1>MEGA ROBLOX OBBY 3D</h1>
+        <p>8 Stages of Lava, Slippery Ice, Bounce Pads, Spinners & Power Coils! Works on Mobile & Laptop.</p>
+        <button id="startBtn" onclick="startGame()">PLAY OBBY</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        // --- SIMPLE WEB AUDIO SOUND SYNTHESIZER (NO EXTERNAL FILES) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration, vol = 0.12) {
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // --- GAME STATE ---
+        let gameStarted = false;
+        let spawnPoint = { x: 0, y: 2, z: 0 };
+        let score = 0;
+        let falls = 0;
+        let won = false;
+        let startTime = 0;
+        let finalTime = 0;
+        let currentStage = "1 / 8 - Spawn";
+
+        const player = {
+            x: 0, y: 2, z: 0,
+            w: 0.8, h: 2.0, d: 0.8,
+            vx: 0, vz: 0, velY: 0,
+            grounded: false, onIce: false,
+            yaw: Math.PI, walkTime: 0, moving: false,
+            speedTimer: 0, jumpTimer: 0, hasShield: false, dashCooldown: 0
+        };
+
+        let camYaw = 0.25;
+        let camPitch = 0.35;
+        const keys = {};
+
+        // --- BUILD 8-STAGE OBBY COURSE ---
+        // Types: normal, lava, ice, checkpoint, mover, fader, bounce, finish
+        const blocks = [
+            // STAGE 1: Spawn Plaza
+            { x: 0, y: 0, z: 0, w: 8, h: 1, d: 8, color: [50, 205, 50], type: "normal" },
+
+            // STAGE 2: Lava Stepping Stones
+            { x: 0, y: -1, z: -15, w: 15, h: 0.5, d: 22, color: [255, 69, 0], type: "lava" },
+            { x: 0, y: 0.5, z: -7, w: 3, h: 0.8, d: 3, color: [235, 235, 235], type: "normal" },
+            { x: -2.6, y: 1.0, z: -12, w: 2.6, h: 0.8, d: 2.6, color: [235, 235, 235], type: "normal" },
+            { x: 2.6, y: 1.5, z: -17, w: 2.6, h: 0.8, d: 2.6, color: [235, 235, 235], type: "normal" },
+            { x: 0, y: 2.0, z: -22, w: 3, h: 0.8, d: 3, color: [235, 235, 235], type: "normal" },
+
+            // CHECKPOINT 1
+            { x: 0, y: 2.2, z: -28, w: 6, h: 0.8, d: 6, color: [0, 230, 230], type: "checkpoint", stage: "2 / 8 - Slippery Ice" },
+
+            // STAGE 3: Slippery Ice Bridge + Lava Hazards
+            { x: 0, y: 2.2, z: -44, w: 6.5, h: 0.8, d: 24, color: [165, 235, 255], type: "ice" },
+            { x: -1.6, y: 2.75, z: -38, w: 2.8, h: 0.35, d: 1.4, color: [255, 69, 0], type: "lava" },
+            { x: 1.6, y: 2.75, z: -46, w: 2.8, h: 0.35, d: 1.4, color: [255, 69, 0], type: "lava" },
+            { x: 0, y: 2.75, z: -52, w: 3.2, h: 0.35, d: 1.4, color: [255, 69, 0], type: "lava" },
+
+            // CHECKPOINT 2
+            { x: 0, y: 2.2, z: -60, w: 6, h: 0.8, d: 6, color: [0, 230, 230], type: "checkpoint", stage: "3 / 8 - Spinner Bridge" },
+
+            // STAGE 4: Spinning Kill-Brick Bridge
+            { x: 0, y: 2.2, z: -76, w: 6.5, h: 0.8, d: 24, color: [185, 185, 195], type: "normal" },
+
+            // CHECKPOINT 3
+            { x: 0, y: 2.2, z: -92, w: 6, h: 0.8, d: 6, color: [0, 230, 230], type: "checkpoint", stage: "4 / 8 - Sky Movers" },
+
+            // STAGE 5: Moving Sky Platforms
+            { startX: 0, x: 0, y: 2.6, z: -100, w: 3.8, h: 0.7, d: 3.8, color: [30, 144, 255], type: "mover", range: 4.8, offset: 0, deltaX: 0 },
+            { startX: 0, x: 0, y: 3.1, z: -108, w: 3.8, h: 0.7, d: 3.8, color: [30, 144, 255], type: "mover", range: 4.8, offset: 2.1, deltaX: 0 },
+            { startX: 0, x: 0, y: 3.6, z: -116, w: 3.8, h: 0.7, d: 3.8, color: [30, 144, 255], type: "mover", range: 4.8, offset: 4.2, deltaX: 0 },
+
+            // CHECKPOINT 4
+            { x: 0, y: 4.0, z: -124, w: 6, h: 0.8, d: 6, color: [0, 230, 230], type: "checkpoint", stage: "5 / 8 - Fade Blocks" },
+
+            // STAGE 6: Disappearing Fade Blocks
+            { x: -1.8, y: 4.4, z: -131, w: 3.0, h: 0.6, d: 3.0, color: [218, 112, 214], type: "fader", active: true, triggered: false, timer: 1.3 },
+            { x: 1.8, y: 4.8, z: -136, w: 3.0, h: 0.6, d: 3.0, color: [218, 112, 214], type: "fader", active: true, triggered: false, timer: 1.3 },
+            { x: -1.8, y: 5.2, z: -141, w: 3.0, h: 0.6, d: 3.0, color: [218, 112, 214], type: "fader", active: true, triggered: false, timer: 1.3 },
+            { x: 1.8, y: 5.6, z: -146, w: 3.0, h: 0.6, d: 3.0, color: [218, 112, 214], type: "fader", active: true, triggered: false, timer: 1.3 },
+
+            // CHECKPOINT 5
+            { x: 0, y: 6.0, z: -153, w: 6, h: 0.8, d: 6, color: [0, 230, 230], type: "checkpoint", stage: "6 / 8 - Bounce Tower" },
+
+            // STAGE 7: Bounce Pad Tower
+            { x: 0, y: 6.3, z: -160, w: 3.5, h: 0.5, d: 3.5, color: [57, 255, 20], type: "bounce" },
+            { x: 0, y: 12.5, z: -168, w: 5.0, h: 0.8, d: 5.0, color: [235, 235, 235], type: "normal" },
+            { x: 0, y: 12.8, z: -174, w: 3.5, h: 0.5, d: 3.5, color: [57, 255, 20], type: "bounce" },
+            { x: 0, y: 19.0, z: -183, w: 6.0, h: 0.8, d: 6.0, color: [0, 230, 230], type: "checkpoint", stage: "7 / 8 - Ice & Lava Finale" },
+
+            // STAGE 8: Final Ice + Lava + Spinner Gauntlet
+            { x: 0, y: 19.0, z: -201, w: 6.5, h: 0.8, d: 28, color: [165, 235, 255], type: "ice" },
+            { x: -1.6, y: 19.55, z: -193, w: 2.8, h: 0.35, d: 1.3, color: [255, 69, 0], type: "lava" },
+            { x: 1.6, y: 19.55, z: -200, w: 2.8, h: 0.35, d: 1.3, color: [255, 69, 0], type: "lava" },
+            { x: 0, y: 19.55, z: -209, w: 5.8, h: 0.35, d: 1.3, color: [255, 69, 0], type: "lava" },
+
+            // FINISH LINE
+            { x: 0, y: 19.5, z: -222, w: 10, h: 1.0, d: 10, color: [255, 215, 0], type: "finish" }
+        ];
+
+        const spinners = [
+            { x: 0, y: 3.0, z: -70, length: 7.5, speed: 2.2, angle: 0 },
+            { x: 0, y: 3.0, z: -82, length: 7.5, speed: -2.5, angle: 0 },
+            { x: 0, y: 19.8, z: -205, length: 7.2, speed: 2.8, angle: 0 }
+        ];
+
+        const coins = [
+            { x: 0, y: 1.6, z: -2, collected: false },
+            { x: -2.6, y: 2.2, z: -12, collected: false },
+            { x: 2.6, y: 2.7, z: -17, collected: false },
+            { x: 1.8, y: 3.5, z: -42, collected: false },
+            { x: -1.8, y: 3.5, z: -50, collected: false },
+            { x: 0, y: 3.5, z: -76, collected: false },
+            { x: 0, y: 4.3, z: -108, collected: false },
+            { x: 1.8, y: 6.1, z: -136, collected: false },
+            { x: 0, y: 14.0, z: -168, collected: false },
+            { x: 0, y: 20.5, z: -196, collected: false },
+            { x: 0, y: 21.0, z: -209, collected: false },
+            { x: 0, y: 21.2, z: -218, collected: false }
+        ];
+
+        // Power-up Pickups: speed (blue), jump (purple), shield (cyan)
+        const powerups = [
+            { x: 0, y: 3.5, z: -32, ptype: "speed", color: [0, 150, 255], active: true },
+            { x: 0, y: 3.5, z: -63, ptype: "shield", color: [0, 255, 255], active: true },
+            { x: 0, y: 5.3, z: -127, ptype: "jump", color: [180, 60, 255], active: true },
+            { x: 0, y: 20.3, z: -186, ptype: "shield", color: [0, 255, 255], active: true }
+        ];
+
+        // --- INPUT HANDLING (DESKTOP + MOBILE TOUCH) ---
+        let joyX = 0, joyY = 0, joyTouchId = null;
+        let camTouchId = null, prevCamX = 0, prevCamY = 0;
+        let isMouseDragging = false, prevMouseX = 0, prevMouseY = 0;
+
+        const joyZone = document.getElementById("joystickZone");
+        const joyKnob = document.getElementById("joystickKnob");
+
+        joyZone.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            updateJoystick(t.clientX, t.clientY);
+        });
+
+        joyZone.addEventListener("touchmove", (e) => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+            }
+        });
+
+        function resetJoystick() {
+            joyTouchId = null;
+            joyX = 0; joyY = 0;
+            joyKnob.style.transform = `translate(0px, 0px)`;
+        }
+        joyZone.addEventListener("touchend", resetJoystick);
+        joyZone.addEventListener("touchcancel", resetJoystick);
+
+        function updateJoystick(clientX, clientY) {
+            const rect = joyZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            const maxR = 45;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyX = dx / maxR;
+            joyY = dy / maxR;
+        }
+
+        // Touch Camera Drag on Canvas
+        canvas.addEventListener("touchstart", (e) => {
+            for (const t of e.changedTouches) {
+                if (camTouchId === null && t.identifier !== joyTouchId) {
+                    camTouchId = t.identifier;
+                    prevCamX = t.clientX;
+                    prevCamY = t.clientY;
+                }
+            }
+        });
+        canvas.addEventListener("touchmove", (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === camTouchId && gameStarted) {
+                    camYaw -= (t.clientX - prevCamX) * 0.008;
+                    camPitch = Math.max(-0.15, Math.min(1.05, camPitch + (t.clientY - prevCamY) * 0.008));
+                    prevCamX = t.clientX;
+                    prevCamY = t.clientY;
+                }
+            }
+        });
+        canvas.addEventListener("touchend", (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === camTouchId) camTouchId = null;
+            }
+        });
+
+        // Touch Action Buttons
+        function triggerJump() {
+            if (player.grounded && gameStarted && !won) {
+                player.velY = player.jumpTimer > 0 ? 17.5 : 12.2;
+                player.grounded = false;
+                playTone(380, "sine", 0.14);
+            }
+        }
+
+        function triggerDash() {
+            if (gameStarted && !won && player.dashCooldown <= 0) {
+                player.vx += Math.sin(player.yaw) * 16;
+                player.vz += Math.cos(player.yaw) * 16;
+                player.dashCooldown = 1.5;
+                playTone(520, "triangle", 0.15);
+            }
+        }
+
+        document.getElementById("jumpBtn").addEventListener("touchstart", (e) => { e.preventDefault(); triggerJump(); });
+        document.getElementById("jumpBtn").addEventListener("mousedown", triggerJump);
+        document.getElementById("dashBtn").addEventListener("touchstart", (e) => { e.preventDefault(); triggerDash(); });
+        document.getElementById("dashBtn").addEventListener("mousedown", triggerDash);
+
+        // Desktop Mouse & Keyboard
+        canvas.addEventListener("mousedown", (e) => {
+            isMouseDragging = true;
+            prevMouseX = e.clientX;
+            prevMouseY = e.clientY;
+        });
+        window.addEventListener("mouseup", () => { isMouseDragging = false; });
+        window.addEventListener("mousemove", (e) => {
+            if (isMouseDragging && gameStarted) {
+                camYaw -= (e.clientX - prevMouseX) * 0.008;
+                camPitch = Math.max(-0.15, Math.min(1.05, camPitch + (e.clientY - prevMouseY) * 0.008));
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            keys[e.code] = true;
+            if (e.code === "Space") triggerJump();
+            if (e.code === "ShiftLeft" || e.code === "ShiftRight") triggerDash();
+            if (e.code === "KeyR") restartGame();
+        });
+        window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+        function startGame() {
+            document.getElementById("overlay").style.display = "none";
+            if (!gameStarted) {
+                gameStarted = true;
+                startTime = performance.now();
+            }
+            if (won) restartGame();
+        }
+
+        function restartGame() {
+            spawnPoint = { x: 0, y: 2, z: 0 };
+            player.x = 0; player.y = 2; player.z = 0;
+            player.vx = 0; player.vz = 0; player.velY = 0;
+            player.speedTimer = 0; player.jumpTimer = 0; player.hasShield = false;
+            score = 0; falls = 0; won = false; gameStarted = true;
+            currentStage = "1 / 8 - Spawn";
+            startTime = performance.now();
+            document.getElementById("overlay").style.display = "none";
+            document.getElementById("stageName").textContent = currentStage;
+            document.getElementById("coins").textContent = `0 / ${coins.length}`;
+            document.getElementById("falls").textContent = "0";
+            coins.forEach(c => c.collected = false);
+            powerups.forEach(p => p.active = true);
+            blocks.forEach(b => {
+                if (b.type === "checkpoint") b.color = [0, 230, 230];
+                if (b.type === "fader") { b.active = true; b.triggered = false; b.timer = 1.3; }
+            });
+        }
+
+        function hitHazard() {
+            if (player.hasShield) {
+                player.hasShield = false;
+                player.velY = 12;
+                playTone(250, "sawtooth", 0.25);
+                return;
+            }
+            falls++;
+            document.getElementById("falls").textContent = falls;
+            player.x = spawnPoint.x;
+            player.y = spawnPoint.y;
+            player.z = spawnPoint.z;
+            player.vx = 0; player.vz = 0; player.velY = 0;
+            playTone(140, "sawtooth", 0.3);
+        }
+
+        function aabbOverlap(ax, ay, az, aw, ah, ad, bx, by, bz, bw, bh, bd) {
+            return (Math.abs(ax - bx) * 2 < (aw + bw)) &&
+                (Math.abs(ay - by) * 2 < (ah + bh)) &&
+                (Math.abs(az - bz) * 2 < (ad + bd));
+        }
+
+        // --- 3D SOFTWARE RENDERING ENGINE ---
+        const CUBE_VERTS = [
+            [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5],
+            [-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]
+        ];
+
+        const CUBE_FACES = [
+            { idx: [0, 1, 2, 3], shade: 0.80 },
+            { idx: [4, 5, 6, 7], shade: 0.94 },
+            { idx: [0, 4, 7, 3], shade: 0.72 },
+            { idx: [1, 5, 6, 2], shade: 0.78 },
+            { idx: [3, 2, 6, 7], shade: 1.00 },
+            { idx: [0, 1, 5, 4], shade: 0.55 }
+        ];
+
+        function getCameraBasis() {
+            const camDist = 9.2;
+            const cx = player.x + camDist * Math.sin(camYaw) * Math.cos(camPitch);
+            const cy = player.y + 2.2 + camDist * Math.sin(camPitch);
+            const cz = player.z + camDist * Math.cos(camYaw) * Math.cos(camPitch);
+
+            const tx = player.x, ty = player.y + 1.3, tz = player.z;
+            let fx = tx - cx, fy = ty - cy, fz = tz - cz;
+            const flen = Math.hypot(fx, fy, fz);
+            fx /= flen; fy /= flen; fz /= flen;
+
+            let rx = -fz, ry = 0, rz = fx;
+            const rlen = Math.hypot(rx, rz);
+            rx /= rlen; rz /= rlen;
+
+            const ux = ry * fz - rz * fy;
+            const uy = rz * fx - rx * fz;
+            const uz = rx * fy - ry * fx;
+
+            return { cx, cy, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz };
+        }
+
+        function projectVertices(renderList, cam, worldVerts, color, strokeColor = "rgba(0,0,0,0.32)") {
+            const fov = Math.min(canvas.width, canvas.height) * 0.95;
+            const halfW = canvas.width / 2;
+            const halfH = canvas.height / 2;
+
+            const camVerts = worldVerts.map(v => {
+                const dx = v[0] - cam.cx, dy = v[1] - cam.cy, dz = v[2] - cam.cz;
+                return {
+                    camX: dx * cam.rx + dy * cam.ry + dz * cam.rz,
+                    camY: dx * cam.ux + dy * cam.uy + dz * cam.uz,
+                    camZ: dx * cam.fx + dy * cam.fy + dz * cam.fz
+                };
+            });
+
+            for (const f of CUBE_FACES) {
+                const pts = f.idx.map(i => camVerts[i]);
+                if (pts.some(p => p.camZ <= 0.3 || p.camZ > 140)) continue;
+
+                const screenPts = pts.map(p => ({
+                    sx: halfW + (p.camX / p.camZ) * fov,
+                    sy: halfH - (p.camY / p.camZ) * fov
+                }));
+
+                const area = (screenPts[1].sx - screenPts[0].sx) * (screenPts[2].sy - screenPts[0].sy) -
+                    (screenPts[2].sx - screenPts[0].sx) * (screenPts[1].sy - screenPts[0].sy);
+                if (area >= 0) continue;
+
+                const avgDepth = (pts[0].camZ + pts[1].camZ + pts[2].camZ + pts[3].camZ) * 0.25;
+                const r = Math.min(255, Math.floor(color[0] * f.shade));
+                const g = Math.min(255, Math.floor(color[1] * f.shade));
+                const b = Math.min(255, Math.floor(color[2] * f.shade));
+
+                renderList.push({
+                    depth: avgDepth,
+                    pts: screenPts,
+                    fill: `rgb(${r},${g},${b})`,
+                    stroke: strokeColor
+                });
+            }
+        }
+
+        function queueBox(renderList, cam, x, y, z, w, h, d, color, rotY = 0) {
+            const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+            const worldVerts = CUBE_VERTS.map(v => {
+                const vx = v[0] * w, vy = v[1] * h, vz = v[2] * d;
+                return [
+                    x + (vx * cosY + vz * sinY),
+                    y + vy,
+                    z + (-vx * sinY + vz * cosY)
+                ];
+            });
+            projectVertices(renderList, cam, worldVerts, color);
+        }
+
+        function queueCharacterPart(renderList, cam, jointPos, jointPitch, offset, size, color) {
+            const cosP = Math.cos(jointPitch), sinP = Math.sin(jointPitch);
+            const cosY = Math.cos(player.yaw), sinY = Math.sin(player.yaw);
+
+            const worldVerts = CUBE_VERTS.map(v => {
+                const lx = offset[0] + v[0] * size[0];
+                const ly = offset[1] + v[1] * size[1];
+                const lz = offset[2] + v[2] * size[2];
+
+                const py = ly * cosP - lz * sinP;
+                const pz = ly * sinP + lz * cosP;
+
+                const bx = jointPos[0] + lx;
+                const by = jointPos[1] + py;
+                const bz = jointPos[2] + pz;
+
+                return [
+                    player.x + (bx * cosY + bz * sinY),
+                    player.y + by,
+                    player.z + (-bx * sinY + bz * cosY)
+                ];
+            });
+
+            projectVertices(renderList, cam, worldVerts, color, "rgba(0,0,0,0.45)");
+        }
+
+        function queueAvatar3D(renderList, cam) {
+            const swing = player.moving ? Math.sin(player.walkTime) * 0.75 : 0;
+            const bob = player.moving && player.grounded ? Math.abs(Math.sin(player.walkTime)) * 0.08 : 0;
+
+            // Ground Drop Shadow
+            let shadowY = -999;
+            for (const b of blocks) {
+                if (b.active === false) continue;
+                if (Math.abs(player.x - b.x) < b.w / 2 && Math.abs(player.z - b.z) < b.d / 2) {
+                    const topY = b.y + b.h / 2;
+                    if (topY <= player.y + 0.1 && topY > shadowY) shadowY = topY;
+                }
+            }
+            if (shadowY > -900) {
+                queueBox(renderList, cam, player.x, shadowY + 0.02, player.z, 0.95, 0.02, 0.95, [20, 20, 20], player.yaw);
+            }
+
+            // Legs & Shoes
+            queueCharacterPart(renderList, cam, [-0.23, 0.88 + bob, 0], swing, [0, -0.42, 0], [0.40, 0.84, 0.42], [25, 165, 45]);
+            queueCharacterPart(renderList, cam, [-0.23, 0.88 + bob, 0], swing, [0, -0.78, 0.06], [0.42, 0.18, 0.54], [45, 45, 50]);
+            queueCharacterPart(renderList, cam, [0.23, 0.88 + bob, 0], -swing, [0, -0.42, 0], [0.40, 0.84, 0.42], [25, 165, 45]);
+            queueCharacterPart(renderList, cam, [0.23, 0.88 + bob, 0], -swing, [0, -0.78, 0.06], [0.42, 0.18, 0.54], [45, 45, 50]);
+
+            // Torso, Belt & Backpack
+            queueCharacterPart(renderList, cam, [0, 1.38 + bob, 0], 0, [0, 0, 0], [0.92, 1.00, 0.50], [28, 105, 225]);
+            queueCharacterPart(renderList, cam, [0, 0.92 + bob, 0], 0, [0, 0, 0], [0.94, 0.12, 0.52], [35, 35, 40]);
+            queueCharacterPart(renderList, cam, [0, 1.42 + bob, -0.35], 0, [0, 0, 0], [0.64, 0.72, 0.24], [210, 45, 45]);
+
+            // Arms
+            queueCharacterPart(renderList, cam, [-0.66, 1.80 + bob, 0], -swing, [0, -0.42, 0], [0.36, 0.90, 0.38], [255, 215, 25]);
+            queueCharacterPart(renderList, cam, [0.66, 1.80 + bob, 0], swing, [0, -0.42, 0], [0.36, 0.90, 0.38], [255, 215, 25]);
+
+            // Power Coils on Right Arm if active!
+            if (player.speedTimer > 0) {
+                queueCharacterPart(renderList, cam, [0.66, 1.80 + bob, 0], swing, [0, -0.55, 0], [0.44, 0.35, 0.44], [0, 150, 255]);
+            } else if (player.jumpTimer > 0) {
+                queueCharacterPart(renderList, cam, [0.66, 1.80 + bob, 0], swing, [0, -0.55, 0], [0.44, 0.35, 0.44], [180, 60, 255]);
+            }
+
+            // Head, Face & Red Cap
+            const headY = 2.20 + bob;
+            queueCharacterPart(renderList, cam, [0, headY, 0], 0, [0, 0, 0], [0.60, 0.60, 0.60], [255, 215, 25]);
+            queueCharacterPart(renderList, cam, [0, headY, 0], 0, [-0.14, 0.06, 0.31], [0.09, 0.11, 0.04], [20, 20, 20]);
+            queueCharacterPart(renderList, cam, [0, headY, 0], 0, [0.14, 0.06, 0.31], [0.09, 0.11, 0.04], [20, 20, 20]);
+            queueCharacterPart(renderList, cam, [0, headY, 0], 0, [0, -0.12, 0.31], [0.24, 0.06, 0.04], [20, 20, 20]);
+            queueCharacterPart(renderList, cam, [0, headY + 0.32, 0], 0, [0, 0, 0], [0.64, 0.18, 0.64], [220, 35, 35]);
+            queueCharacterPart(renderList, cam, [0, headY + 0.25, 0.38], 0, [0, 0, 0], [0.58, 0.06, 0.26], [190, 25, 25]);
+
+            // Floating Shield Halo if Lava Shield active
+            if (player.hasShield) {
+                queueBox(renderList, cam, player.x, player.y + 2.85 + bob, player.z, 0.7, 0.12, 0.7, [0, 255, 255], performance.now() * 0.004);
+            }
+        }
+
+        function updatePowerHud() {
+            const container = document.getElementById("powerHud");
+            let html = "";
+            if (player.speedTimer > 0) html += `<div class="power-badge" style="border-color:#0096FF">⚡ Speed Coil: ${player.speedTimer.toFixed(1)}s</div>`;
+            if (player.jumpTimer > 0) html += `<div class="power-badge" style="border-color:#B43CFF">🚀 Super Jump: ${player.jumpTimer.toFixed(1)}s</div>`;
+            if (player.hasShield) html += `<div class="power-badge" style="border-color:#00FFFF">🛡️ Lava Shield Ready</div>`;
+            container.innerHTML = html;
+        }
+
+        // --- MAIN GAME LOOP ---
+        let lastTime = performance.now();
+
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            if (gameStarted) {
+                const elapsed = won ? finalTime : (now - startTime) / 1000;
+                document.getElementById("timer").textContent = elapsed.toFixed(1) + "s";
+            }
+
+            // Timers
+            if (player.speedTimer > 0) player.speedTimer = Math.max(0, player.speedTimer - dt);
+            if (player.jumpTimer > 0) player.jumpTimer = Math.max(0, player.jumpTimer - dt);
+            if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+            updatePowerHud();
+
+            if (keys["KeyQ"]) camYaw += 2.2 * dt;
+            if (keys["KeyE"]) camYaw -= 2.2 * dt;
+
+            // Update Moving & Fading Blocks
+            for (const b of blocks) {
+                if (b.type === "mover") {
+                    const oldX = b.x;
+                    b.x = b.startX + Math.sin(now * 0.0022 + b.offset) * b.range;
+                    b.deltaX = b.x - oldX;
+                } else if (b.type === "fader" && b.triggered && b.active) {
+                    b.timer -= dt;
+                    if (b.timer <= 0) {
+                        b.active = false;
+                        b.triggered = false;
+                        setTimeout(() => { b.active = true; b.timer = 1.3; }, 3000);
+                    }
+                }
+            }
+
+            for (const s of spinners) s.angle += s.speed * dt;
+
+            // Collect Coins
+            for (const c of coins) {
+                if (!c.collected) {
+                    const dist = Math.hypot(player.x - c.x, (player.y + 1) - c.y, player.z - c.z);
+                    if (dist < 1.4) {
+                        c.collected = true;
+                        score++;
+                        document.getElementById("coins").textContent = `${score} / ${coins.length}`;
+                        playTone(880, "sine", 0.12);
+                    }
+                }
+            }
+
+            // Collect Powerups
+            for (const p of powerups) {
+                if (p.active) {
+                    const dist = Math.hypot(player.x - p.x, (player.y + 1) - p.y, player.z - p.z);
+                    if (dist < 1.5) {
+                        p.active = false;
+                        if (p.ptype === "speed") player.speedTimer = 10.0;
+                        if (p.ptype === "jump") player.jumpTimer = 10.0;
+                        if (p.ptype === "shield") player.hasShield = true;
+                        playTone(660, "triangle", 0.25);
+                        setTimeout(() => { p.active = true; }, 12000);
+                    }
+                }
+            }
+
+            // Combine Keyboard + Mobile Joystick Input
+            let inputForward = 0, inputRight = 0;
+            if (gameStarted && !won) {
+                if (keys["KeyW"] || keys["ArrowUp"]) inputForward += 1;
+                if (keys["KeyS"] || keys["ArrowDown"]) inputForward -= 1;
+                if (keys["KeyD"] || keys["ArrowRight"]) inputRight += 1;
+                if (keys["KeyA"] || keys["ArrowLeft"]) inputRight -= 1;
+
+                inputForward -= joyY;
+                inputRight += joyX;
+            }
+
+            const forwardX = -Math.sin(camYaw), forwardZ = -Math.cos(camYaw);
+            const rightX = Math.cos(camYaw), rightZ = -Math.sin(camYaw);
+
+            let wishX = forwardX * inputForward + rightX * inputRight;
+            let wishZ = forwardZ * inputForward + rightZ * inputRight;
+            const wishLen = Math.hypot(wishX, wishZ);
+
+            if (wishLen > 1) { wishX /= wishLen; wishZ /= wishLen; }
+
+            const maxSpeed = player.speedTimer > 0 ? 14.5 : 8.8;
+            const targetVx = wishX * maxSpeed;
+            const targetVz = wishZ * maxSpeed;
+
+            // Slippery Ice vs Normal Ground Traction
+            const accel = player.onIce ? 2.8 : 18.0;
+            player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
+            player.vz += (targetVz - player.vz) * Math.min(1, accel * dt);
+
+            const currentSpeed = Math.hypot(player.vx, player.vz);
+            player.moving = wishLen > 0.1;
+            if (player.moving) {
+                player.yaw = Math.atan2(wishX, wishZ);
+                player.walkTime += dt * (currentSpeed * 1.4);
+            }
+
+            // X Movement & Collision
+            player.x += player.vx * dt;
+            for (const b of blocks) {
+                if (b.active === false) continue;
+                if (aabbOverlap(player.x, player.y + 1, player.z, player.w, player.h, player.d, b.x, b.y, b.z, b.w, b.h, b.d)) {
+                    if (b.type === "lava") { hitHazard(); break; }
+                    if (player.vx > 0) player.x = b.x - b.w / 2 - player.w / 2;
+                    else if (player.vx < 0) player.x = b.x + b.w / 2 + player.w / 2;
+                    player.vx = 0;
+                }
+            }
+
+            // Z Movement & Collision
+            player.z += player.vz * dt;
+            for (const b of blocks) {
+                if (b.active === false) continue;
+                if (aabbOverlap(player.x, player.y + 1, player.z, player.w, player.h, player.d, b.x, b.y, b.z, b.w, b.h, b.d)) {
+                    if (b.type === "lava") { hitHazard(); break; }
+                    if (player.vz > 0) player.z = b.z - b.d / 2 - player.d / 2;
+                    else if (player.vz < 0) player.z = b.z + b.d / 2 + player.d / 2;
+                    player.vz = 0;
+                }
+            }
+
+            // Gravity & Y Collision
+            player.velY -= 28 * dt;
+            player.y += player.velY * dt;
+            player.grounded = false;
+            player.onIce = false;
+
+            for (const b of blocks) {
+                if (b.active === false) continue;
+                if (aabbOverlap(player.x, player.y + 1, player.z, player.w, player.h, player.d, b.x, b.y, b.z, b.w, b.h, b.d)) {
+                    if (b.type === "lava") { hitHazard(); break; }
+                    if (b.type === "checkpoint") {
+                        if (spawnPoint.x !== b.x || spawnPoint.z !== b.z) {
+                            spawnPoint = { x: b.x, y: b.y + b.h / 2 + 0.5, z: b.z };
+                            b.color = [50, 255, 50];
+                            if (b.stage) {
+                                currentStage = b.stage;
+                                document.getElementById("stageName").textContent = currentStage;
+                            }
+                            playTone(600, "sine", 0.18);
+                        }
+                    }
+                    if (b.type === "finish" && !won) {
+                        won = true;
+                        finalTime = (now - startTime) / 1000;
+                        playTone(780, "triangle", 0.4);
+                        const ov = document.getElementById("overlay");
+                        ov.querySelector("h1").textContent = "OBBY COMPLETED!";
+                        ov.querySelector("p").textContent = `Time: ${finalTime.toFixed(1)}s | Coins: ${score}/${coins.length} | Falls: ${falls}`;
+                        document.getElementById("startBtn").textContent = "PLAY AGAIN";
+                        ov.style.display = "flex";
+                    }
+
+                    if (player.velY <= 0) {
+                        player.y = b.y + b.h / 2;
+                        player.grounded = true;
+                        if (b.type === "bounce") {
+                            player.velY = 20.5;
+                            player.grounded = false;
+                            playTone(460, "sine", 0.2);
+                        } else {
+                            player.velY = 0;
+                        }
+                        if (b.type === "mover") player.x += b.deltaX;
+                        if (b.type === "fader") b.triggered = true;
+                        if (b.type === "ice") player.onIce = true;
+                    } else if (player.velY > 0) {
+                        player.y = b.y - b.h / 2 - player.h;
+                        player.velY = 0;
+                    }
+                }
+            }
+
+            // Spinner Collision
+            for (const s of spinners) {
+                const dx = player.x - s.x;
+                const dz = player.z - s.z;
+                const localX = dx * Math.cos(s.angle) - dz * Math.sin(s.angle);
+                const localZ = dx * Math.sin(s.angle) + dz * Math.cos(s.angle);
+                if (Math.abs(localX) < (s.length / 2 + 0.4) &&
+                    Math.abs((player.y + 1) - (s.y + 0.2)) < 1.2 &&
+                    Math.abs(localZ) < 0.6) {
+                    hitHazard();
+                }
+            }
+
+            // Void Fall
+            if (player.y < -12) {
+                player.hasShield = false;
+                hitHazard();
+            }
+
+            // --- RENDER SCENE ---
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, "#3D8FD1");
+            grad.addColorStop(1, "#B8E2F8");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const cam = getCameraBasis();
+            const renderList = [];
+
+            for (const b of blocks) {
+                if (b.active === false) continue;
+                const scale = (b.type === "fader" && b.triggered) ? Math.max(0.2, b.timer / 1.3) : 1;
+                queueBox(renderList, cam, b.x, b.y, b.z, b.w * scale, b.h * scale, b.d * scale, b.color);
+            }
+
+            for (const s of spinners) {
+                queueBox(renderList, cam, s.x, s.y, s.z, 0.8, 1.4, 0.8, [70, 70, 70]);
+                queueBox(renderList, cam, s.x, s.y + 0.2, s.z, s.length, 0.45, 0.45, [245, 25, 25], s.angle);
+            }
+
+            for (const c of coins) {
+                if (!c.collected) {
+                    queueBox(renderList, cam, c.x, c.y + Math.sin(now * 0.004) * 0.15, c.z, 0.65, 0.65, 0.18, [255, 215, 0], now * 0.003);
+                }
+            }
+
+            for (const p of powerups) {
+                if (p.active) {
+                    const bobY = p.y + Math.sin(now * 0.005) * 0.2;
+                    queueBox(renderList, cam, p.x, bobY, p.z, 0.75, 0.75, 0.75, p.color, now * 0.003);
+                }
+            }
+
+            queueAvatar3D(renderList, cam);
+
+            renderList.sort((a, b) => b.depth - a.depth);
+
+            ctx.lineWidth = 1.2;
+            for (const poly of renderList) {
+                ctx.beginPath();
+                ctx.moveTo(poly.pts[0].sx, poly.pts[0].sy);
+                ctx.lineTo(poly.pts[1].sx, poly.pts[1].sy);
+                ctx.lineTo(poly.pts[2].sx, poly.pts[2].sy);
+                ctx.lineTo(poly.pts[3].sx, poly.pts[3].sy);
+                ctx.closePath();
+                ctx.fillStyle = poly.fill;
+                ctx.strokeStyle = poly.stroke;
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>
